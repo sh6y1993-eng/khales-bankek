@@ -1,22 +1,28 @@
 import React, { useState } from 'react';
 import { Lock, Globe, Clock, Eye } from 'lucide-react';
+import { ScreenId } from '../types/prototype';
 import { MobileTopBar } from '../components/ui/MobileTopBar';
+import { BottomTabBar } from '../components/ui/BottomTabBar';
 
 interface CreateRoomScreenProps {
   defaultTurnSeconds: number;
   onBack: () => void;
+  onNavigate: (screen: ScreenId) => void;
   onCreateRoom: (payload: {
     name: string;
     isPrivate: boolean;
     turnDurationSeconds: number;
     allowSpectators: boolean;
   }) => void;
+  onOpenNotifications?: () => void;
 }
 
 export const CreateRoomScreen: React.FC<CreateRoomScreenProps> = ({
   defaultTurnSeconds,
   onBack,
+  onNavigate,
   onCreateRoom,
+  onOpenNotifications,
 }) => {
   const [name, setName] = useState('مجلس خلّص بنكك');
   const [isPrivate, setIsPrivate] = useState(true);
@@ -128,7 +134,7 @@ export const CreateRoomScreen: React.FC<CreateRoomScreenProps> = ({
           </button>
         </div>
 
-        <div className="shrink-0 p-4 border-t border-[#F7F3E9]/10 bg-[#071F19]/90 pb-safe">
+        <div className="shrink-0 p-4 border-t border-[#F7F3E9]/10 bg-[#071F19]/90">
           <button
             type="submit"
             className="w-full min-h-[50px] rounded-2xl bg-[#D4A243] text-[#061814] font-display font-bold text-base hover:bg-[#E6B95E] active:scale-[0.98] transition-all"
@@ -137,6 +143,12 @@ export const CreateRoomScreen: React.FC<CreateRoomScreenProps> = ({
           </button>
         </div>
       </form>
+
+      <BottomTabBar
+        currentScreen="create-room"
+        onNavigate={onNavigate}
+        onOpenNotifications={onOpenNotifications}
+      />
     </div>
   );
 };

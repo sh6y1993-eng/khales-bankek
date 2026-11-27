@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import { Play, Clock, Gauge } from 'lucide-react';
-import { AiDifficulty } from '../types/prototype';
+import { AiDifficulty, ScreenId } from '../types/prototype';
 import { DESIGN_ASSETS } from '../theme/designTokens';
 import { AssetImage } from '../components/ui/AssetImage';
 import { MobileTopBar } from '../components/ui/MobileTopBar';
+import { BottomTabBar } from '../components/ui/BottomTabBar';
 
 interface AiSetupScreenProps {
   defaultTurnSeconds: number;
   onBack: () => void;
+  onNavigate: (screen: ScreenId) => void;
   onStartMatch: (difficulty: AiDifficulty, turnSeconds: number) => void;
+  onOpenNotifications?: () => void;
 }
 
 const DIFFICULTIES: { id: AiDifficulty; title: string; desc: string }[] = [
@@ -20,7 +23,9 @@ const DIFFICULTIES: { id: AiDifficulty; title: string; desc: string }[] = [
 export const AiSetupScreen: React.FC<AiSetupScreenProps> = ({
   defaultTurnSeconds,
   onBack,
+  onNavigate,
   onStartMatch,
+  onOpenNotifications,
 }) => {
   const [difficulty, setDifficulty] = useState<AiDifficulty>('skilled');
   const [turnSeconds, setTurnSeconds] = useState<number>(defaultTurnSeconds);
@@ -113,7 +118,7 @@ export const AiSetupScreen: React.FC<AiSetupScreenProps> = ({
         </div>
       </div>
 
-      <div className="shrink-0 p-4 border-t border-[#F7F3E9]/10 bg-[#071F19]/90 pb-safe">
+      <div className="shrink-0 p-4 border-t border-[#F7F3E9]/10 bg-[#071F19]/90">
         <button
           type="button"
           onClick={() => onStartMatch(difficulty, turnSeconds)}
@@ -123,6 +128,12 @@ export const AiSetupScreen: React.FC<AiSetupScreenProps> = ({
           <span>ابدأ المباراة</span>
         </button>
       </div>
+
+      <BottomTabBar
+        currentScreen="ai-setup"
+        onNavigate={onNavigate}
+        onOpenNotifications={onOpenNotifications}
+      />
     </div>
   );
 };

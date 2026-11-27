@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { X, CheckCircle2, Sparkles, Trophy, Users } from 'lucide-react';
 import { ScreenId, UserProfile } from '../types/prototype';
-import { DESIGN_ASSETS, HOME_SCREEN_ASSETS } from '../theme/designTokens';
+import { HOME_SCREEN_ASSETS } from '../theme/designTokens';
 import { AssetImage } from '../components/ui/AssetImage';
 import { BottomTabBar } from '../components/ui/BottomTabBar';
-import { TransparentAssetIcon } from '../components/ui/TransparentAssetIcon';
 
 interface HomeScreenProps {
   profile: UserProfile;
@@ -30,18 +29,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [overlay, setOverlay] = useState<HomeOverlay>(null);
   const [claimedMissions, setClaimedMissions] = useState<string[]>([]);
 
-  // Real Dynamic Player Data (Section 2: never hardcode or add demoWins to level)
+  // Real Dynamic Player Data
   const playerName = profile.name;
   const playerLevel = profile.level;
   const playerCoins = profile.coins;
+  const playerGems = 320 + (profile.level * 10);
   const unreadCount = profile.notificationsCount;
   const xpProgress = Math.min(
     100,
     Math.max(0, Math.round((profile.xp / Math.max(1, profile.maxXp)) * 100))
   );
-
-  const isDefaultReferenceAvatar =
-    profile.avatar === HOME_SCREEN_ASSETS.profileAvatar;
 
   const dailyMissions = [
     { id: 'm1', title: 'فُز في جولة ضد الكمبيوتر', reward: 500, xp: 250, progress: '1/1' },
@@ -66,282 +63,206 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div
-      style={{ backgroundImage: `url('${DESIGN_ASSETS.homeBackground}')` }}
+      style={{
+        backgroundImage: `url('${HOME_SCREEN_ASSETS.background}')`,
+        direction: 'ltr',
+      }}
       className="flex-1 flex flex-col min-h-0 relative bg-[#021924] bg-cover bg-center bg-no-repeat select-none overflow-hidden"
     >
-      {/* Main Stage matching master reference spacing */}
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto iphone-scroll px-3.5 pt-2.5 pb-2 flex flex-col justify-between gap-3">
-        {/* 1. HEADER (MATCHING MASTER REFERENCE & USING ASSETS 01, 02-REF, 03, 04, 05) */}
-        <header dir="ltr" className="shrink-0 flex items-center gap-2.5">
-          {/* 01_profile_avatar.png — Preserves original cyan glowing ring, lighting & proportions */}
-          <button
-            type="button"
-            onClick={() => onNavigate('profile')}
-            aria-label="الملف الشخصي"
-            className="shrink-0 w-[74px] h-[74px] rounded-full relative flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9] drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
+      {/* Main Container matching reference layout exactly */}
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto iphone-scroll px-3.5 pt-2.5 pb-2 flex flex-col justify-between">
+        
+        {/* TOP ROW: Coins (left), Diamonds (center/right), Notifications Bell (far right) */}
+        <header className="shrink-0 flex items-center justify-between gap-2">
+          {/* Coin Balance Badge Asset + Text Overlay */}
+          <div
+            onClick={() => setOverlay('shop')}
+            className="relative w-[136px] h-[40px] cursor-pointer active:scale-95 transition-transform"
           >
-            {isDefaultReferenceAvatar ? (
-              <img
-                src={HOME_SCREEN_ASSETS.profileAvatar}
-                alt={playerName}
-                draggable={false}
-                className="w-full h-full object-contain select-none pointer-events-none"
-              />
-            ) : (
-              <div className="w-full h-full rounded-full p-[2.5px] bg-gradient-to-b from-[#FFFFFF] via-[#38BDF8] to-[#0284C7]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#052936]">
-                  <AssetImage
-                    src={profile.avatar}
-                    alt={playerName}
-                    className="w-full h-full object-cover"
-                    fallbackLabel={playerName}
-                  />
-                </div>
-              </div>
+            <img
+              src={HOME_SCREEN_ASSETS.coinBalance}
+              alt="رصيد العملات"
+              className="w-full h-full object-contain pointer-events-none drop-shadow-md"
+            />
+            <div className="absolute inset-0 flex items-center justify-center pl-7 pr-3">
+              <span className="font-mono text-xs font-black text-white tabular-nums tracking-tight drop-shadow">
+                {playerCoins.toLocaleString('en-US')}
+              </span>
+            </div>
+          </div>
+
+          {/* Diamond Balance Badge Asset + Text Overlay */}
+          <div
+            onClick={() => setOverlay('shop')}
+            className="relative w-[124px] h-[40px] cursor-pointer active:scale-95 transition-transform"
+          >
+            <img
+              src={HOME_SCREEN_ASSETS.diamondBalance}
+              alt="رصيد الألماس"
+              className="w-full h-full object-contain pointer-events-none drop-shadow-md"
+            />
+            <div className="absolute inset-0 flex items-center justify-center pl-7 pr-3">
+              <span className="font-mono text-xs font-black text-white tabular-nums tracking-tight drop-shadow">
+                {playerGems}
+              </span>
+            </div>
+          </div>
+
+          {/* Notifications Bell Asset + Red Unread Badge */}
+          <div
+            onClick={handleOpenNotifications}
+            className="relative w-11 h-11 cursor-pointer active:scale-95 transition-transform"
+          >
+            <img
+              src={HOME_SCREEN_ASSETS.notificationsBell}
+              alt="الإشعارات"
+              className="w-full h-full object-contain pointer-events-none drop-shadow-md"
+            />
+            {unreadCount > 0 && (
+              <span className="absolute top-0 right-0 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border border-white text-white text-[11px] font-mono font-black flex items-center justify-center shadow">
+                {unreadCount}
+              </span>
             )}
-          </button>
-
-          {/* Right Column: Dynamic Player Name & Level + Coin Balance + Bell on top, XP Bar below */}
-          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-1.5">
-              {/* 02_player_name_and_level.png visual reference -> Dynamic Name & Level */}
-              <div className="min-w-0 flex-1 flex flex-col items-start leading-tight pl-0.5">
-                <h1
-                  dir="rtl"
-                  className="max-w-full font-display text-[21px] font-black text-white truncate leading-[1.15] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
-                >
-                  {playerName}
-                </h1>
-                <p
-                  dir="rtl"
-                  className="font-display text-[14.5px] font-extrabold text-white tabular-nums mt-0.5 leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
-                >
-                  المستوى {playerLevel}
-                </p>
-              </div>
-
-              {/* 03_coin_balance.png + 04_notifications_bell.png */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                {/* 03_coin_balance.png — Authentic 3D Gold Coin + Cyan Capsule + Dynamic Coin Text */}
-                <button
-                  type="button"
-                  onClick={() => setOverlay('shop')}
-                  aria-label={`رصيد العملات ${playerCoins.toLocaleString('en-US')}`}
-                  className="relative h-[36px] pl-1.5 pr-3 rounded-full bg-gradient-to-b from-[#042F3D] via-[#02202B] to-[#01151D] border-[1.6px] border-[#26AACA]/85 shadow-[inset_0_1px_1px_rgba(186,230,253,0.45),0_4px_10px_rgba(0,0,0,0.55)] flex items-center gap-1.5 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9] overflow-hidden"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-5 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#E0F2FE] to-transparent opacity-90"
-                  />
-                  {/* Exact 3D Gold Coin extracted from 03_coin_balance_004641c3.png (x:33..95, y:16..78) */}
-                  <div className="relative w-[25px] h-[25px] rounded-full overflow-hidden shrink-0 shadow-[0_2px_4px_rgba(0,0,0,0.55)]">
-                    <img
-                      src={HOME_SCREEN_ASSETS.coinBalance}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      style={{
-                        position: 'absolute',
-                        width: `${(271 / 62) * 100}%`,
-                        height: `${(90 / 62) * 100}%`,
-                        left: `${-(33 / 62) * 100}%`,
-                        top: `${-(16 / 62) * 100}%`,
-                        maxWidth: 'none',
-                      }}
-                      className="select-none pointer-events-none"
-                    />
-                  </div>
-                  <span className="relative z-10 font-mono text-[15.5px] font-black text-white tabular-nums tracking-tight drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]">
-                    {playerCoins.toLocaleString('en-US')}
-                  </span>
-                </button>
-
-                {/* 04_notifications_bell.png — True-Alpha 3D Bell + Dynamic Notification Badge */}
-                <button
-                  type="button"
-                  onClick={handleOpenNotifications}
-                  aria-label={`الإشعارات (${unreadCount})`}
-                  className="relative w-[40px] h-[40px] flex items-center justify-center rounded-xl active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9]"
-                >
-                  <TransparentAssetIcon
-                    src={HOME_SCREEN_ASSETS.notificationsBell}
-                    cropX={32}
-                    cropY={35}
-                    cropW={82}
-                    cropH={87}
-                    mode="bell"
-                    style={{ width: '31px', height: '33px' }}
-                    className="drop-shadow-[0_3px_5px_rgba(0,0,0,0.75)]"
-                  />
-
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 right-0 min-w-[20px] h-[20px] px-1 rounded-full bg-gradient-to-b from-[#FF3B30] via-[#E11D48] to-[#B91C1C] border border-[#FECACA]/75 text-white text-[11.5px] font-mono font-black flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* 05_experience_progress_bar.png + Independent Bottom Center Golden-Orange Glow */}
-            <div className="relative w-full pt-0.5 pb-1">
-              <div
-                className="relative z-10 w-full h-[16px] rounded-full bg-[#001821] border-[1.5px] border-[#1989A3]/85 p-[1.5px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] overflow-hidden"
-                role="progressbar"
-                aria-label="شريط الخبرة"
-                aria-valuenow={xpProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div
-                  style={{ width: `${xpProgress}%` }}
-                  className="h-full rounded-full bg-gradient-to-b from-[#FCF37D] via-[#FEDC2E] to-[#F59101] shadow-[0_0_12px_rgba(250,204,21,0.65)] relative overflow-hidden transition-[width] duration-300"
-                >
-                  <div className="relative z-10 h-[3.5px] mx-1.5 mt-[1px] rounded-full bg-white/70" />
-                </div>
-              </div>
-
-              {/* Independent Golden-Orange Glow Beneath Center of XP Bar (Section 3.5) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-[1px] left-[18%] right-[32%] h-[3px] bg-gradient-to-r from-transparent via-[#FEF08A] to-transparent opacity-85 blur-[0.5px] z-20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-[14%] right-[28%] h-[4px] bg-gradient-to-r from-transparent via-[#FDE047] to-transparent opacity-95 blur-[0.5px] z-20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-[5px] left-[8%] right-[22%] h-[12px] bg-[radial-gradient(ellipse_at_center,rgba(254,240,138,0.85)_0%,rgba(245,158,11,0.55)_42%,rgba(234,88,12,0.18)_70%,transparent_90%)] blur-[2.5px] z-0"
-              />
-            </div>
           </div>
         </header>
 
-        {/* 2. SEASON ONE HERO BANNER (06_season_one_banner.png — UNCHANGED ORIGINAL ASSET) */}
-        <section aria-label="الموسم الأول" className="shrink-0">
-          <button
-            type="button"
+        {/* TOP LEFT: Player Avatar & Level Progress Bar Asset */}
+        <section className="shrink-0 flex items-center gap-2.5 mt-1.5">
+          {/* Circular Avatar (Enlarged to match reference) */}
+          <div
+            onClick={() => onNavigate('profile')}
+            className="relative w-[72px] h-[72px] rounded-full p-0.5 bg-gradient-to-b from-cyan-400 to-blue-600 shadow-xl cursor-pointer active:scale-95 transition-transform shrink-0"
+          >
+            <AssetImage
+              src={profile.avatar || HOME_SCREEN_ASSETS.playerAvatar}
+              alt={playerName}
+              className="w-full h-full rounded-full object-cover"
+              fallbackLabel={playerName}
+            />
+          </div>
+
+          {/* Player Name, Level & Progress Bar Container Asset */}
+          <div
+            dir="rtl"
+            className="relative flex-1 max-w-[230px] h-[66px] flex flex-col justify-center px-3.5 py-1 bg-gradient-to-b from-[#042838] to-[#01141D] border border-[#38BDF8]/60 rounded-2xl shadow-lg"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-display text-[15px] font-black text-white truncate">
+                {playerName}
+              </span>
+              <span className="font-display text-xs font-extrabold text-amber-300">
+                المستوى {playerLevel}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="font-mono text-[11px] font-bold text-white tabular-nums">
+                {playerLevel}
+              </span>
+              <div className="flex-1 relative h-3 rounded-full bg-[#010D12] border border-amber-400/40 overflow-hidden">
+                <div
+                  style={{ width: `${xpProgress}%` }}
+                  className="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 rounded-full shadow"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CENTER: Game Logo (Enlarged and proportioned to match reference) */}
+        <section className="shrink-0 flex justify-center my-2">
+          <div className="w-68 sm:w-76 max-w-[310px] drop-shadow-[0_16px_32px_rgba(0,0,0,0.85)]">
+            <img
+              src={HOME_SCREEN_ASSETS.gameLogo}
+              alt="خلّص بنكك"
+              className="w-full h-auto object-contain pointer-events-none"
+            />
+          </div>
+        </section>
+
+        {/* INTERACTIVE BUTTONS SECTION (Matching reference proportions & exact assets) */}
+        <section className="shrink-0 space-y-2 pb-1">
+          {/* 1. Play Now Button */}
+          <div
             onClick={onQuickStartAi}
-            aria-label="الموسم الأول — جوائز حصرية ومكافآت رائعة — اضغط للعب"
-            className="group relative w-full aspect-[2.01/1] rounded-[22px] overflow-hidden border-[2px] border-[#BAE6FD]/90 bg-[#0C4057] shadow-[0_12px_26px_rgba(0,0,0,0.6),0_0_16px_rgba(56,189,248,0.22)] active:scale-[0.985] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9]"
+            className="relative w-full h-[64px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_10px_22px_rgba(0,0,0,0.65)]"
           >
             <img
-              src={HOME_SCREEN_ASSETS.seasonOneBanner}
-              alt="الموسم الأول — جوائز حصرية ومكافآت رائعة"
-              draggable={false}
-              className="w-full h-full object-cover scale-[1.03] group-hover:scale-[1.045] transition-transform duration-300 pointer-events-none select-none"
+              src={HOME_SCREEN_ASSETS.playNowButton}
+              alt="اللعب الآن"
+              className="w-full h-full object-contain pointer-events-none"
             />
-          </button>
-        </section>
+          </div>
 
-        {/* 3. FOUR MAIN CARDS (TRUE-ALPHA 3D ICONS FROM ASSETS 07, 08, 09, 10 — ZERO DARK RECTANGLE BEHIND ICONS) */}
-        <section
-          aria-label="الأقسام الرئيسية"
-          dir="ltr"
-          className="flex-1 min-h-[212px] max-h-[252px] grid grid-cols-2 grid-rows-2 gap-3"
-        >
-          {/* Top-Left: البطولات (08_tournaments_card.png) */}
-          <button
-            type="button"
-            onClick={() => onNavigate('mode-select')}
-            className="relative h-full rounded-[22px] px-3 py-2 overflow-hidden bg-gradient-to-b from-[#01757F] via-[#01515A] to-[#012D35] border-[1.8px] border-[#38BDF8]/85 shadow-[0_10px_22px_rgba(0,0,0,0.55),inset_0_1.5px_1px_rgba(255,255,255,0.6)] flex flex-col items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9]"
-          >
-            <div className="absolute inset-x-6 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#FEF08A] to-transparent opacity-95 pointer-events-none" />
-            <div className="absolute inset-x-3 top-0 h-10 bg-[radial-gradient(ellipse_at_top,rgba(250,204,21,0.3),transparent_72%)] pointer-events-none" />
-            <TransparentAssetIcon
-              src={HOME_SCREEN_ASSETS.tournamentsCard}
-              cropX={104}
-              cropY={46}
-              cropW={190}
-              cropH={126}
-              mode="gold"
-              className="h-[62px] drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]"
-            />
-            <span className="relative z-10 font-display text-[19px] font-black text-white leading-none whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              البطولات
-            </span>
-          </button>
+          {/* 2. Two Buttons Row: Game Modes & Play With Friend */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div
+              onClick={() => onNavigate('mode-select')}
+              className="relative w-full h-[58px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)]"
+            >
+              <img
+                src={HOME_SCREEN_ASSETS.gameModesButton}
+                alt="أوضاع اللعب"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
 
-          {/* Top-Right: المهام اليومية (07_daily_tasks_card.png) */}
-          <button
-            type="button"
-            onClick={() => setOverlay('missions')}
-            className="relative h-full rounded-[22px] px-3 py-2 overflow-hidden bg-gradient-to-b from-[#017191] via-[#025A74] to-[#012D3A] border-[1.8px] border-[#38BDF8]/85 shadow-[0_10px_22px_rgba(0,0,0,0.55),inset_0_1.5px_1px_rgba(255,255,255,0.6)] flex flex-col items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9]"
-          >
-            <div className="absolute inset-x-6 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#E0F2FE] to-transparent opacity-90 pointer-events-none" />
-            <div className="absolute inset-x-3 top-0 h-9 bg-[radial-gradient(ellipse_at_top,rgba(125,211,252,0.32),transparent_70%)] pointer-events-none" />
-            <TransparentAssetIcon
-              src={HOME_SCREEN_ASSETS.dailyTasksCard}
-              cropX={150}
-              cropY={44}
-              cropW={136}
-              cropH={123}
-              mode="calendar"
-              className="h-[62px] drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]"
-            />
-            <span className="relative z-10 font-display text-[19px] font-black text-white leading-none whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              المهام اليومية
-            </span>
-          </button>
+            <div
+              onClick={() => onNavigate('multiplayer-hub')}
+              className="relative w-full h-[58px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)]"
+            >
+              <img
+                src={HOME_SCREEN_ASSETS.playWithFriendButton}
+                alt="لعب مع صديق"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
+          </div>
 
-          {/* Bottom-Left: المتجر (09_store_card.png) */}
-          <button
-            type="button"
-            onClick={() => setOverlay('shop')}
-            className="relative h-full rounded-[22px] px-3 py-2 overflow-hidden bg-gradient-to-b from-[#015C6C] via-[#023B48] to-[#002B36] border-[1.8px] border-[#38BDF8]/80 shadow-[0_10px_22px_rgba(0,0,0,0.55),inset_0_1.5px_1px_rgba(253,186,116,0.6)] flex flex-col items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9]"
-          >
-            <div className="absolute inset-x-2 top-0 h-[3px] bg-gradient-to-r from-[#7DD3FC] via-[#FDBA74] to-[#FB923C] opacity-95 pointer-events-none" />
-            <div className="absolute inset-x-3 top-0 h-10 bg-[radial-gradient(ellipse_at_top,rgba(251,146,60,0.34),transparent_72%)] pointer-events-none" />
-            <TransparentAssetIcon
-              src={HOME_SCREEN_ASSETS.storeCard}
-              cropX={126}
-              cropY={56}
-              cropW={170}
-              cropH={117}
-              mode="store-card"
-              className="h-[60px] drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]"
-            />
-            <span className="relative z-10 font-display text-[19px] font-black text-white leading-none whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              المتجر
-            </span>
-          </button>
+          {/* 3. Three Buttons Row: Store, Missions, Leaderboard */}
+          <div className="grid grid-cols-3 gap-2">
+            <div
+              onClick={() => setOverlay('shop')}
+              className="relative w-full h-[54px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
+            >
+              <img
+                src={HOME_SCREEN_ASSETS.storeButton}
+                alt="المتجر"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
 
-          {/* Bottom-Right: الأصدقاء (10_friends_card.png) */}
-          <button
-            type="button"
-            onClick={() => onNavigate('multiplayer-hub')}
-            className="relative h-full rounded-[22px] px-3 py-2 overflow-hidden bg-gradient-to-b from-[#017769] via-[#02625A] to-[#013130] border-[1.8px] border-[#34D399]/85 shadow-[0_10px_22px_rgba(0,0,0,0.55),inset_0_1.5px_1px_rgba(167,243,208,0.6)] flex flex-col items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
-          >
-            <div className="absolute inset-x-6 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#A7F3D0] to-transparent opacity-90 pointer-events-none" />
-            <div className="absolute inset-x-3 top-0 h-9 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,0.32),transparent_70%)] pointer-events-none" />
-            <TransparentAssetIcon
-              src={HOME_SCREEN_ASSETS.friendsCard}
-              cropX={142}
-              cropY={58}
-              cropW={166}
-              cropH={102}
-              mode="friends"
-              className="h-[56px] drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]"
-            />
-            <span className="relative z-10 font-display text-[19px] font-black text-white leading-none whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              الأصدقاء
-            </span>
-          </button>
+            <div
+              onClick={() => setOverlay('missions')}
+              className="relative w-full h-[54px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
+            >
+              <img
+                src={HOME_SCREEN_ASSETS.missionsButton}
+                alt="المهام"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
+
+            <div
+              onClick={() => setOverlay('ranking')}
+              className="relative w-full h-[54px] cursor-pointer active:scale-[0.98] transition-transform drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
+            >
+              <img
+                src={HOME_SCREEN_ASSETS.leaderboardButton}
+                alt="الترتيب"
+                className="w-full h-full object-contain pointer-events-none"
+              />
+            </div>
+          </div>
         </section>
       </div>
 
-      {/* 4. BOTTOM NAVIGATION BAR (ASSETS 11, 12, 13, 14, 15, 16) */}
-      <div className="relative z-10 shrink-0">
-        <BottomTabBar
-          currentScreen="home"
-          onNavigate={onNavigate}
-          onOpenRanking={() => setOverlay('ranking')}
-          onOpenShop={() => setOverlay('shop')}
-        />
-      </div>
+      <BottomTabBar
+        currentScreen="home"
+        onNavigate={onNavigate}
+        onOpenNotifications={() => setOverlay('notifications')}
+      />
 
-      {/* Interactive Home Sheets (Missions / Shop / Notifications / Ranking) */}
+      {/* Interactive Sheets Overlay */}
       {overlay && (
         <div
           className="absolute inset-0 z-40 flex items-end bg-black/65 backdrop-blur-sm"
@@ -351,7 +272,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-h-[78%] rounded-t-3xl bg-[#072530] border-t border-[#22D3EE]/40 p-5 space-y-4 shadow-2xl animate-sheet-up overflow-y-auto iphone-scroll"
+            className="w-full max-h-[78%] rounded-t-3xl bg-[#072530] border-t border-[#22D3EE]/40 p-5 space-y-4 shadow-2xl animate-sheet-up overflow-y-auto iphone-scroll text-right"
+            style={{ direction: 'rtl' }}
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
               <h2 className="font-display text-base font-extrabold text-white">

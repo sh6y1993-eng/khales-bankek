@@ -29,9 +29,36 @@
 }
 
 .felt-surface {
-  background-color: #0b2e26;
+  background-color: #08241d;
   background-image:
-    radial-gradient(circle at 50% 20%, rgba(23, 87, 71, 0.55) 0%, rgba(11, 46, 38, 0.85) 60%, rgba(7, 31, 25, 1) 100%);
+    radial-gradient(ellipse 80% 65% at 50% 45%, rgba(23, 105, 84, 0.45) 0%, rgba(9, 43, 34, 0.85) 65%, rgba(4, 18, 14, 0.98) 100%),
+    radial-gradient(circle at 50% 30%, rgba(253, 230, 138, 0.12) 0%, transparent 60%);
+}
+
+/* Authentic Baize Felt Micro-Weave Pattern */
+.luxury-felt-texture {
+  background-color: #07261e;
+  background-image:
+    radial-gradient(circle at 50% 40%, rgba(254, 243, 199, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 85% 70% at 50% 45%, rgba(18, 86, 68, 0.45) 0%, rgba(7, 33, 26, 0.8) 60%, rgba(2, 12, 9, 0.98) 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.035) 0px, rgba(0, 0, 0, 0.035) 1px, transparent 1px, transparent 4px);
+}
+
+/* Directional Table Spotlight Effect */
+.table-spotlight {
+  background: radial-gradient(ellipse 65% 55% at 50% 46%, rgba(255, 244, 214, 0.13) 0%, rgba(16, 185, 129, 0.06) 40%, transparent 75%);
+}
+
+/* Table Perimeter Vignette */
+.table-vignette {
+  background: radial-gradient(ellipse 95% 85% at 50% 50%, transparent 45%, rgba(2, 10, 14, 0.6) 80%, rgba(1, 6, 8, 0.94) 100%);
+}
+
+/* Baize Gold Foil Lineart */
+.baize-gold-line {
+  border: 1px solid rgba(212, 162, 67, 0.35);
+  box-shadow: 0 0 10px rgba(212, 162, 67, 0.12), inset 0 0 10px rgba(212, 162, 67, 0.08);
 }
 
 .vault-recess {

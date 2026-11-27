@@ -1,19 +1,22 @@
 import React from 'react';
-import { Trophy, RotateCcw, Home, ShieldAlert } from 'lucide-react';
+import { Trophy, RotateCcw, Home, ShieldAlert, GraduationCap, Cpu } from 'lucide-react';
 import { MatchOutcome } from '../types/prototype';
 
 interface ResultsScreenProps {
   outcome: MatchOutcome;
   onPlayAgain: () => void;
+  onStartRealMatch?: () => void;
   onBackHome: () => void;
 }
 
 export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   outcome,
   onPlayAgain,
+  onStartRealMatch,
   onBackHome,
 }) => {
   const isWin = outcome.winner === 'player';
+  const isTutorial = Boolean(outcome.isTutorial);
 
   return (
     <div className="flex-1 flex flex-col justify-between px-6 py-8 text-center animate-fade-scale">
@@ -25,14 +28,29 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               : 'bg-[#C8322B]/15 border-[#F87171]/50 text-[#F87171]'
           }`}
         >
-          {isWin ? <Trophy className="w-11 h-11" /> : <ShieldAlert className="w-11 h-11" />}
+          {isTutorial ? (
+            <GraduationCap className="w-11 h-11" />
+          ) : isWin ? (
+            <Trophy className="w-11 h-11" />
+          ) : (
+            <ShieldAlert className="w-11 h-11" />
+          )}
         </div>
 
-        <div className="space-y-2 max-w-[290px]">
+        <div className="space-y-2 max-w-[300px]">
           <h1 className="font-display text-3xl font-extrabold text-[#F7F3E9]">
-            {isWin ? 'مبروك! خلّصت بنكك' : 'انتهت الجولة'}
+            {isTutorial
+              ? 'أتممت القيم التعليمي بنجاح!'
+              : isWin
+              ? 'مبروك! خلّصت بنكك'
+              : 'انتهت الجولة'}
           </h1>
           <p className="text-sm leading-relaxed text-[#B5C7C1]">{outcome.reason}</p>
+          {isTutorial && (
+            <p className="text-[11px] leading-relaxed text-[#E6B95E]/90">
+              مباراة التدريب بدون وقت ولا تُحسب فيها عملات أو نقاط ترتيب — أنت الآن جاهز للتحدي الحقيقي.
+            </p>
+          )}
         </div>
 
         <div className="w-full rounded-3xl bg-[#103D33] border border-[#F7F3E9]/12 p-4 grid grid-cols-2 gap-3 text-right">
@@ -67,13 +85,28 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       </div>
 
       <div className="space-y-2.5 pb-2">
+        {isTutorial && onStartRealMatch ? (
+          <button
+            type="button"
+            onClick={onStartRealMatch}
+            className="w-full min-h-[50px] rounded-2xl bg-[#D4A243] text-[#061814] font-display font-bold text-base flex items-center justify-center gap-2 hover:bg-[#E6B95E] active:scale-[0.98] transition-all"
+          >
+            <Cpu className="w-4 h-4" />
+            <span>العب ضد الكمبيوتر الآن</span>
+          </button>
+        ) : null}
+
         <button
           type="button"
           onClick={onPlayAgain}
-          className="w-full min-h-[50px] rounded-2xl bg-[#D4A243] text-[#061814] font-display font-bold text-base flex items-center justify-center gap-2 hover:bg-[#E6B95E] active:scale-[0.98] transition-all"
+          className={`w-full min-h-[50px] rounded-2xl font-display font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-all ${
+            isTutorial && onStartRealMatch
+              ? 'bg-[#103D33] border border-[#D4A243]/40 text-[#E6B95E] hover:bg-[#154B3F]'
+              : 'bg-[#D4A243] text-[#061814] hover:bg-[#E6B95E]'
+          }`}
         >
           <RotateCcw className="w-4 h-4" />
-          <span>العب مجدداً</span>
+          <span>{isTutorial ? 'إعادة القيم التعليمي' : 'العب مجدداً'}</span>
         </button>
 
         <button

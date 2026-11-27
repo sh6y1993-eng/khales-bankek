@@ -72,6 +72,8 @@ export interface PrototypeBoardState {
   deckReshuffleCount: number;
   movesPlayed: number;
   hasMovedHandToDoorThisTurn: boolean;
+  isTutorial?: boolean;
+  tutorialStepIndex?: number;
 }
 
 export interface RoomPlayer {
@@ -133,6 +135,7 @@ export interface MatchOutcome {
   remainingOpponentBank: number;
   turnsPlayed: number;
   movesPlayed: number;
+  isTutorial?: boolean;
 }
 
 export interface ScreenMeta {

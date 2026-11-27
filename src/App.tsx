@@ -43,9 +43,16 @@ import {
   simulateOpponentTurnStep,
   sortPlayerHand,
 } from './services/prototypeGameController';
+import {
+  createTutorialBoardState,
+  isTutorialMoveAllowed,
+  simulateTutorialOpponentTurn,
+  TUTORIAL_STEPS,
+} from './services/tutorialController';
 import { IPhoneShell } from './components/ui/IPhoneShell';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { RulesSheet } from './components/ui/RulesSheet';
+import { NotificationsSheet } from './components/ui/NotificationsSheet';
 import { SplashScreen } from './screens/SplashScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -152,6 +159,7 @@ export default function App() {
   });
 
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [exitMatchConfirm, setExitMatchConfirm] = useState(false);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false);
@@ -172,11 +180,12 @@ export default function App() {
     setScreen(next);
   };
 
-  // Turn countdown timer while on GameBoardScreen
+  // Turn countdown timer while on GameBoardScreen (disabled in Tutorial Mode)
   useEffect(() => {
-    if (screen !== 'game-board') return;
+    if (screen !== 'game-board' || board.isTutorial) return;
     const interval = setInterval(() => {
       setBoard((prev) => {
+        if (prev.isTutorial) return prev;
         if (prev.turnSecondsLeft <= 1) {
           if (prev.turnOwner === 'player') {
             return autoPassPlayerTurnOnTimeout(prev);
@@ -191,7 +200,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [screen]);
+  }, [screen, board.isTutorial]);
 
   // Simulated opponent move after short delay
   useEffect(() => {
@@ -199,7 +208,9 @@ export default function App() {
     const timer = setTimeout(() => {
       setBoard((prev) => {
         if (prev.turnOwner !== 'opponent') return prev;
-        const next = simulateOpponentTurnStep(prev);
+        const next = prev.isTutorial
+          ? simulateTutorialOpponentTurn(prev)
+          : simulateOpponentTurnStep(prev);
         soundFx.turnSwitch(settings.soundEnabled, settings.hapticsEnabled);
         return next;
       });
@@ -211,13 +222,20 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'game-board') return;
     if (board.playerBank.length === 0) {
-      const winOutcome = buildMatchOutcome(
-        board,
-        'player',
-        'أحسنت! قمت بتفريغ آخر بطاقة في بنكك قبل خصمك.'
-      );
+      const winOutcome: MatchOutcome = {
+        ...buildMatchOutcome(
+          board,
+          'player',
+          board.isTutorial
+            ? 'أحسنت! أتممت القيم التدريبي خطوة بخطوة وعرفت شنو تختار وليش بدون وقت.'
+            : 'أحسنت! قمت بتفريغ آخر بطاقة في بنكك قبل خصمك.'
+        ),
+        isTutorial: board.isTutorial,
+      };
       setOutcome(winOutcome);
-      updateActiveProfile((p) => applyProgressionRewardToProfile(p, 600, 450, 1, 1));
+      if (!board.isTutorial) {
+        updateActiveProfile((p) => applyProgressionRewardToProfile(p, 600, 450, 1, 1));
+      }
       soundFx.victory(settings.soundEnabled, settings.hapticsEnabled);
       setScreen('results');
     }
@@ -242,6 +260,14 @@ export default function App() {
     setScreen('game-board');
   };
 
+  const startTutorialMatch = () => {
+    soundFx.turnSwitch(settings.soundEnabled, settings.hapticsEnabled);
+    setRulesOpen(false);
+    setBoard(createTutorialBoardState());
+    setScreen('game-board');
+    showToast('بدأ التدريب التفاعلي — بدون مؤقت وبشرح لكل خطوة');
+  };
+
   const startRoomMatch = () => {
     soundFx.turnSwitch(settings.soundEnabled, settings.hapticsEnabled);
     setBoard(
@@ -255,11 +281,46 @@ export default function App() {
   };
 
   const handleSelectCard = (card: PlayingCardData, source: CardSelectionSource) => {
+    if (board.isTutorial) {
+      const check = isTutorialMoveAllowed(board, {
+        type: 'select',
+        cardId: card.id,
+        source,
+      });
+      if (!check.allowed) {
+        soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
+        if (check.reason) showToast(check.reason);
+        return;
+      }
+      soundFx.cardSelect(settings.soundEnabled, settings.hapticsEnabled);
+      setBoard((prev) => {
+        const next = selectCardInBoard(prev, card, source);
+        const nextIdx = Math.min(
+          TUTORIAL_STEPS.length - 1,
+          (prev.tutorialStepIndex ?? 0) + 1
+        );
+        return {
+          ...next,
+          tutorialStepIndex: nextIdx,
+          statusMessage: TUTORIAL_STEPS[nextIdx]?.whatToChoose ?? next.statusMessage,
+        };
+      });
+      return;
+    }
+
     soundFx.cardSelect(settings.soundEnabled, settings.hapticsEnabled);
     setBoard((prev) => selectCardInBoard(prev, card, source));
   };
 
   const handlePlayToCenter = (pileIndex: number) => {
+    if (board.isTutorial) {
+      const tutCheck = isTutorialMoveAllowed(board, { type: 'center', pileIndex });
+      if (!tutCheck.allowed) {
+        soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
+        if (tutCheck.reason) showToast(tutCheck.reason);
+        return;
+      }
+    }
     if (board.turnOwner === 'player' && board.selected) {
       const check = canPlayCardToCenter(
         board.selected.card,
@@ -274,10 +335,33 @@ export default function App() {
       }
     }
     soundFx.cardPlace(settings.soundEnabled, settings.hapticsEnabled);
-    setBoard((prev) => playSelectedToCenter(prev, pileIndex));
+    setBoard((prev) => {
+      const next = playSelectedToCenter(prev, pileIndex);
+      if (!prev.isTutorial) return next;
+      const nextIdx = Math.min(
+        TUTORIAL_STEPS.length - 1,
+        (prev.tutorialStepIndex ?? 0) + 1
+      );
+      return {
+        ...next,
+        tutorialStepIndex: nextIdx,
+        statusMessage:
+          next.playerBank.length === 0
+            ? next.statusMessage
+            : TUTORIAL_STEPS[nextIdx]?.whatToChoose ?? next.statusMessage,
+      };
+    });
   };
 
   const handleMoveToDoor = (doorIndex: number) => {
+    if (board.isTutorial) {
+      const tutCheck = isTutorialMoveAllowed(board, { type: 'door', doorIndex });
+      if (!tutCheck.allowed) {
+        soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
+        if (tutCheck.reason) showToast(tutCheck.reason);
+        return;
+      }
+    }
     if (board.turnOwner === 'player' && board.selected) {
       const check = canMoveCardToDoor(
         board.selected.card,
@@ -293,10 +377,30 @@ export default function App() {
       }
     }
     soundFx.cardPlace(settings.soundEnabled, settings.hapticsEnabled);
-    setBoard((prev) => moveSelectedToDoor(prev, doorIndex));
+    setBoard((prev) => {
+      const next = moveSelectedToDoor(prev, doorIndex);
+      if (!prev.isTutorial) return next;
+      const nextIdx = Math.min(
+        TUTORIAL_STEPS.length - 1,
+        (prev.tutorialStepIndex ?? 0) + 1
+      );
+      return {
+        ...next,
+        tutorialStepIndex: nextIdx,
+        statusMessage: TUTORIAL_STEPS[nextIdx]?.whatToChoose ?? next.statusMessage,
+      };
+    });
   };
 
   const handleDrawCard = () => {
+    if (board.isTutorial) {
+      const tutCheck = isTutorialMoveAllowed(board, { type: 'draw' });
+      if (!tutCheck.allowed) {
+        soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
+        if (tutCheck.reason) showToast(tutCheck.reason);
+        return;
+      }
+    }
     soundFx.cardDraw(settings.soundEnabled, settings.hapticsEnabled);
     setBoard((prev) => drawCardToHand(prev));
   };
@@ -307,6 +411,14 @@ export default function App() {
   };
 
   const handleEndTurn = () => {
+    if (board.isTutorial) {
+      const tutCheck = isTutorialMoveAllowed(board, { type: 'end-turn' });
+      if (!tutCheck.allowed) {
+        soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
+        if (tutCheck.reason) showToast(tutCheck.reason);
+        return;
+      }
+    }
     const check = canEndPlayerTurn(board);
     if (!check.allowed) {
       soundFx.invalidMove(settings.soundEnabled, settings.hapticsEnabled);
@@ -489,6 +601,8 @@ export default function App() {
         <ModeSelectScreen
           onBack={() => navigate('home')}
           onNavigate={navigate}
+          onStartTutorial={startTutorialMatch}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -496,7 +610,9 @@ export default function App() {
         <AiSetupScreen
           defaultTurnSeconds={settings.preferredTurnSeconds}
           onBack={() => navigate('mode-select')}
+          onNavigate={navigate}
           onStartMatch={startAiMatch}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -505,6 +621,7 @@ export default function App() {
           rooms={sampleRooms}
           onBack={() => navigate('home')}
           onNavigate={navigate}
+          onOpenNotifications={() => setNotificationsOpen(true)}
           onSelectSampleRoom={(room) => {
             if (room.isLocked) {
               showToast('هذه الغرفة مغلقة حالياً — جرب غرفة مفتوحة');
@@ -519,7 +636,9 @@ export default function App() {
         <CreateRoomScreen
           defaultTurnSeconds={settings.preferredTurnSeconds}
           onBack={() => navigate('multiplayer-hub')}
+          onNavigate={navigate}
           onCreateRoom={handleCreateRoom}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -527,7 +646,9 @@ export default function App() {
         <JoinRoomScreen
           sampleRooms={sampleRooms}
           onBack={() => navigate('multiplayer-hub')}
+          onNavigate={navigate}
           onJoinByCode={handleJoinByCode}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -535,6 +656,7 @@ export default function App() {
         <RoomLobbyScreen
           room={activeRoom}
           onBack={() => navigate('multiplayer-hub')}
+          onNavigate={navigate}
           onToggleLock={() => {
             soundFx.click(settings.soundEnabled, settings.hapticsEnabled);
             setActiveRoom((r) => {
@@ -578,6 +700,7 @@ export default function App() {
             navigate('multiplayer-hub');
             showToast('غادرت الغرفة التجريبية');
           }}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -596,6 +719,11 @@ export default function App() {
             onEndTurn={handleEndTurn}
             onResetBoard={() => {
               soundFx.turnSwitch(settings.soundEnabled, settings.hapticsEnabled);
+              if (board.isTutorial) {
+                setBoard(createTutorialBoardState());
+                showToast('تمت إعادة القيم التعليمي من البداية');
+                return;
+              }
               setBoard(
                 createInitialBoardState({
                   matchLabel: board.matchLabel,
@@ -627,6 +755,11 @@ export default function App() {
             onEndTurn={handleEndTurn}
             onResetBoard={() => {
               soundFx.turnSwitch(settings.soundEnabled, settings.hapticsEnabled);
+              if (board.isTutorial) {
+                setBoard(createTutorialBoardState());
+                showToast('تمت إعادة القيم التعليمي من البداية');
+                return;
+              }
               setBoard(
                 createInitialBoardState({
                   matchLabel: board.matchLabel,
@@ -652,12 +785,15 @@ export default function App() {
         <ResultsScreen
           outcome={outcome}
           onPlayAgain={() => {
-            if (board.isAiMatch) {
+            if (outcome.isTutorial) {
+              startTutorialMatch();
+            } else if (board.isAiMatch) {
               startAiMatch(board.difficulty, board.turnDurationSeconds);
             } else {
               startRoomMatch();
             }
           }}
+          onStartRealMatch={() => navigate('ai-setup')}
           onBackHome={() => navigate('home')}
         />
       )}
@@ -679,6 +815,7 @@ export default function App() {
           onOpenRules={() => setRulesOpen(true)}
           onRequestLogout={() => setLogoutConfirm(true)}
           onRequestDeleteAccount={() => setDeleteAccountConfirm(true)}
+          onOpenNotifications={() => setNotificationsOpen(true)}
         />
       )}
 
@@ -695,7 +832,18 @@ export default function App() {
       )}
 
       {/* Rules & Prototype Bottom Sheet */}
-      <RulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <RulesSheet
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        onStartTutorial={startTutorialMatch}
+      />
+
+      {/* Notifications Bottom Sheet */}
+      <NotificationsSheet
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        onOpenRules={() => setRulesOpen(true)}
+      />
 
       {/* Exit Match Confirmation */}
       <ConfirmModal

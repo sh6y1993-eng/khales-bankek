@@ -32,6 +32,7 @@ interface ProfileSettingsScreenProps {
   onOpenRules: () => void;
   onRequestLogout: () => void;
   onRequestDeleteAccount: () => void;
+  onOpenNotifications?: () => void;
 }
 
 type ProfileSheet = null | 'edit-name' | 'achievements' | 'stats' | 'history' | 'appearance';
@@ -174,6 +175,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   onOpenRules,
   onRequestLogout,
   onRequestDeleteAccount,
+  onOpenNotifications,
 }) => {
   const [editingName, setEditingName] = useState(profile.name);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -407,7 +409,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       </div>
 
       {/* Bottom Tab Bar */}
-      <BottomTabBar currentScreen="profile" onNavigate={onNavigate} />
+      <BottomTabBar
+        currentScreen="profile"
+        onNavigate={onNavigate}
+        onOpenNotifications={onOpenNotifications}
+      />
 
       {/* INTERACTIVE PROFILE SHEETS */}
       {activeSheet && (

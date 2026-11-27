@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { KeyRound, ArrowLeft } from 'lucide-react';
-import { SampleRoom } from '../types/prototype';
+import { SampleRoom, ScreenId } from '../types/prototype';
 import { MobileTopBar } from '../components/ui/MobileTopBar';
+import { BottomTabBar } from '../components/ui/BottomTabBar';
 
 interface JoinRoomScreenProps {
   sampleRooms: SampleRoom[];
   onBack: () => void;
+  onNavigate: (screen: ScreenId) => void;
   onJoinByCode: (code: string) => string | null;
+  onOpenNotifications?: () => void;
 }
 
 export const JoinRoomScreen: React.FC<JoinRoomScreenProps> = ({
   sampleRooms,
   onBack,
+  onNavigate,
   onJoinByCode,
+  onOpenNotifications,
 }) => {
   const [code, setCode] = useState('KH-482');
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +106,12 @@ export const JoinRoomScreen: React.FC<JoinRoomScreenProps> = ({
           <ArrowLeft className="w-4 h-4" />
         </button>
       </form>
+
+      <BottomTabBar
+        currentScreen="join-room"
+        onNavigate={onNavigate}
+        onOpenNotifications={onOpenNotifications}
+      />
     </div>
   );
 };

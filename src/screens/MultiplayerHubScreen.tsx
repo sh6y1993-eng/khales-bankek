@@ -9,6 +9,7 @@ interface MultiplayerHubScreenProps {
   onBack: () => void;
   onNavigate: (screen: ScreenId) => void;
   onSelectSampleRoom: (room: SampleRoom) => void;
+  onOpenNotifications?: () => void;
 }
 
 export const MultiplayerHubScreen: React.FC<MultiplayerHubScreenProps> = ({
@@ -16,6 +17,7 @@ export const MultiplayerHubScreen: React.FC<MultiplayerHubScreenProps> = ({
   onBack,
   onNavigate,
   onSelectSampleRoom,
+  onOpenNotifications,
 }) => {
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -108,7 +110,11 @@ export const MultiplayerHubScreen: React.FC<MultiplayerHubScreenProps> = ({
         </section>
       </div>
 
-      <BottomTabBar currentScreen="multiplayer-hub" onNavigate={onNavigate} />
+      <BottomTabBar
+        currentScreen="multiplayer-hub"
+        onNavigate={onNavigate}
+        onOpenNotifications={onOpenNotifications}
+      />
     </div>
   );
 };
